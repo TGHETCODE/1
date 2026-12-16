@@ -1,0 +1,433 @@
+/* ==========================================================================
+   PARALLAX // style.css
+   Sections: tokens, base, layout, header, HUD, quest, stage, footer,
+             dialogue, motion, responsive
+   ========================================================================== */
+
+/* ---------- Tokens ------------------------------------------------------ */
+:root {
+  --bg: #05080f;
+  --surface: #0c141f;
+  --surface-2: #08101a;
+  --line: #1b2c3b;
+  --line-strong: #2b4458;
+
+  --text: #d6e6f0;
+  --text-dim: #8aa2b3;
+  --text-faint: #567185;
+
+  --cyan: #40e0d0;
+  --violet: #d78aff;
+  --ok: #54e38e;
+  --warn: #e0a43c;
+  --danger: #ff5268;
+  --gold: #ffe66d;
+
+  /* The dialogue colour; JS overrides it per world on #dialogue */
+  --accent: var(--cyan);
+
+  --font: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, Menlo, 'Liberation Mono', monospace;
+  --radius: 6px;
+  --gap: 12px;
+}
+
+/* ---------- Base -------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 2vw, 24px);
+  overflow-x: hidden;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(64, 224, 208, 0.08), transparent 60%),
+    radial-gradient(800px 500px at 100% 110%, rgba(215, 138, 255, 0.07), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Static scanlines: one cheap, non-animated layer */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- Layout ------------------------------------------------------ */
+.game {
+  width: min(980px, 100%);
+  display: grid;
+  gap: var(--gap);
+  padding: clamp(12px, 2vw, 22px);
+  background: linear-gradient(180deg, #0f1925 0%, #0a121b 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px rgba(64, 224, 208, 0.04),
+    0 28px 70px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Header ------------------------------------------------------ */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.logo {
+  font-size: clamp(18px, 3vw, 24px);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: #eafcff;
+  text-shadow: 0 0 18px rgba(64, 224, 208, 0.35);
+}
+
+.logo span {
+  color: var(--cyan);
+}
+
+#world {
+  padding: 7px 14px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--cyan);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: rgba(64, 224, 208, 0.06);
+}
+
+/* ---------- HUD --------------------------------------------------------- */
+.hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 11px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+#status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cyan);
+}
+
+#timer,
+#crystal {
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#crystal {
+  color: var(--gold);
+}
+
+/* ---------- Quest chips ------------------------------------------------- */
+.quest {
+  display: flex;
+  gap: 6px;
+  min-height: 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quest::-webkit-scrollbar {
+  display: none;
+}
+
+.quest span {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--text-faint);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.quest span.active {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  background: rgba(64, 224, 208, 0.08);
+  animation: chip-pulse 2s ease-in-out infinite;
+}
+
+.quest span.done {
+  color: var(--ok);
+  border-color: #245a3d;
+  background: rgba(84, 227, 142, 0.05);
+}
+
+/* ---------- Stage (canvas + dialogue overlay) --------------------------- */
+main {
+  position: relative;
+  contain: layout;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 900 / 560;
+  background: #000;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  box-shadow: 0 0 24px rgba(64, 224, 208, 0.1);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Footer ------------------------------------------------------ */
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+}
+
+#sound {
+  margin-left: auto;
+}
+
+/* ---------- Dialogue ---------------------------------------------------- */
+.dialogue {
+  position: absolute;
+  z-index: 10;
+  left: 3%;
+  right: 3%;
+  bottom: 4%;
+  max-width: 780px;
+  margin-inline: auto;
+  padding: 16px 20px 12px;
+  background: rgba(5, 10, 18, 0.95);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: dialogue-in 0.22s ease-out;
+}
+
+.dialogue-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialogue-icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, #08101a);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+}
+
+.dialogue-label {
+  margin-bottom: 3px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+}
+
+.dialogue-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #eafcff;
+}
+
+.dialogue-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ok);
+}
+
+.dialogue-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+}
+
+.dialogue-line {
+  height: 1px;
+  margin: 12px 0;
+  background: linear-gradient(90deg, var(--accent), transparent 85%);
+  opacity: 0.6;
+}
+
+#dialogue-text {
+  min-height: 5.4em;
+  font-size: clamp(12px, 1.5vw, 14px);
+  line-height: 1.75;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.dialogue.typing #dialogue-text::after {
+  content: '\25AE';
+  margin-left: 2px;
+  color: var(--accent);
+  animation: caret 0.75s steps(1) infinite;
+}
+
+.dialogue-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--text-faint);
+}
+
+.dialogue-hint {
+  color: var(--accent);
+  text-align: right;
+  white-space: pre-wrap;
+}
+
+/* ---------- Motion ------------------------------------------------------ */
+@keyframes dialogue-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes chip-pulse {
+  50% {
+    box-shadow: 0 0 12px rgba(64, 224, 208, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Responsive -------------------------------------------------- */
+@media (max-width: 720px) {
+  .hud {
+    grid-template-columns: 1fr auto;
+    gap: 6px 14px;
+  }
+
+  #status {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  body {
+    font-size: 12px;
+  }
+
+  .game {
+    padding: 10px;
+  }
+
+  #world {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  footer {
+    font-size: 10px;
+    gap: 4px 12px;
+  }
+
+  #sound {
+    margin-left: 0;
+  }
+
+  .dialogue {
+    left: 2%;
+    right: 2%;
+    bottom: 2%;
+    padding: 10px 12px 8px;
+  }
+
+  .dialogue-status,
+  .dialogue-label {
+    display: none;
+  }
+
+  #dialogue-text {
+    min-height: 4.5em;
+    line-height: 1.6;
+  }
+}
